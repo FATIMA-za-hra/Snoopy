@@ -21,7 +21,7 @@ int chargerPartie(const char *nom, Jeu *jeu)
 {
     char sig[sizeof SIGNATURE];
     Jeu lu;
-    int i, ok;
+    int i, l, c, ok;
     FILE *f = fopen(nom, "rb");
     if (!f) return 0;
     ok = fread(sig, sizeof sig, 1, f) == 1 && memcmp(sig, SIGNATURE, sizeof sig) == 0
@@ -29,10 +29,24 @@ int chargerPartie(const char *nom, Jeu *jeu)
     fclose(f);
     /* controle des valeurs pour refuser un fichier abime */
     if (!ok || lu.niveau < 1 || lu.niveau > NB_NIVEAUX || !dedans(lu.snoopy)
+        || lu.vies < 0 || lu.vies > 100 || lu.score < 0
+        || lu.oiseaux < 0 || lu.oiseaux > NB_OISEAUX
+        || lu.ticksRestants < 0 || lu.ticksRestants > TEMPS_NIVEAU * TICKS_PAR_SEC
+        || lu.invincible < 0 || lu.gel < 0
+        || lu.horloge < 0 || lu.regard < HAUT || lu.regard > DROITE
         || lu.nbBalles < 0 || lu.nbBalles > MAX_BALLES || (lu.aEnnemi && !dedans(lu.ennemi)))
         return 0;
     for (i = 0; i < lu.nbBalles; i++)
         if (!dedans(lu.balles[i].pos)) return 0;
+    for (l = 0; l < LIGNES; l++) {
+        for (c = 0; c < COLONNES; c++) {
+            if (lu.grille[l][c] < VIDE || lu.grille[l][c] > OISEAU
+                || lu.sens[l][c] < 0 || lu.sens[l][c] > DROITE
+                || lu.pousse[l][c] < 0 || lu.pousse[l][c] > 1
+                || lu.surprise[l][c] < RIEN || lu.surprise[l][c] > SURPRISE_GEL)
+                return 0;
+        }
+    }
     *jeu = lu;
     return 1;
 }
