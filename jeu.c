@@ -64,9 +64,14 @@ void deplacerSnoopy(Jeu *j, Direction d)
         deplacerBloc(j, l, c, l + dl, c + dc);
         break;
     case FLECHE: {                              /* glisse jusqu'a un obstacle */
-        int nl = l, nc = c;
-        if (j->pousse[l][c] || j->sens[l][c] != (int)d) return;
-        while (libre(j, nl + dl, nc + dc)) { nl += dl; nc += dc; }
+        int adl, adc, nl = l, nc = c;
+        if (j->pousse[l][c]) return;
+        /* Le sens du bloc fleche vient de sa fleche, pas de la
+           direction dans laquelle Snoopy l'a pousse. */
+        adl = (j->sens[l][c] == BAS) - (j->sens[l][c] == HAUT);
+        adc = (j->sens[l][c] == DROITE) - (j->sens[l][c] == GAUCHE);
+        if (adl == 0 && adc == 0) return;
+        while (libre(j, nl + adl, nc + adc)) { nl += adl; nc += adc; }
         if (nl == l && nc == c) return;
         deplacerBloc(j, l, c, nl, nc);
         break;
