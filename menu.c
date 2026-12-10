@@ -8,6 +8,7 @@
 #include "console.h"
 #include "sauvegarde.h"
 #include "scores.h"
+#include "intro.h"
 
 static void continuer(void)
 {
@@ -54,6 +55,8 @@ static int erreurNiveau(int n)
 static void jouer(Jeu *j)
 {
     int pause = 0, touche;
+    int oiseauxVus = j->oiseaux;        /* pour detecter une capture d'oiseau */
+    long finFlash = 0;                  /* fin de l'effet "oiseau attrape"    */
     long suivant = tempsMs() + TICK_MS;
     effacerEcran();
 
@@ -76,12 +79,26 @@ static void jouer(Jeu *j)
         }
         afficherPlateau(j, pause);
 
+        /* effet : message colore pendant 1,2 s quand un oiseau est attrape */
+        if (j->oiseaux < oiseauxVus) oiseauxVus = j->oiseaux;      /* nouveau niveau */
+        if (j->oiseaux > oiseauxVus) { oiseauxVus = j->oiseaux; finFlash = tempsMs() + 1200; }
+        if (!j->mort && !niveauResolu(j)) {
+            if (tempsMs() < finFlash) {
+                couleur((tempsMs() / 150) % 2 ? C_JAUNE : C_VERT);
+                afficherSymbole(SYM_OISEAU);
+                printf(" Oiseau attrape ! %d/%d ", j->oiseaux, NB_OISEAUX);
+                afficherSymbole(SYM_OISEAU);
+                printf("         \n");
+                couleur(C_NORMAL);
+            } else printf("                                        \n");
+        }
+
         if (j->mort) {
             j->vies--;
             couleur(C_ROUGE);
             printf("%s Vies restantes : %d\n", j->ticksRestants ? "Snoopy est touche !" : "Temps ecoule !", j->vies);
             continuer();
-            if (j->vies <= 0) { finDePartie(j, "*** GAME OVER ***"); return; }
+            if (j->vies <= 0) { afficherGameOver(); finDePartie(j, "*** GAME OVER ***"); return; }
             if (!chargerNiveau(j, j->niveau)) { erreurNiveau(j->niveau); return; }
             effacerEcran(); pause = 0;
         } else if (niveauResolu(j)) {
@@ -91,6 +108,7 @@ static void jouer(Jeu *j)
             printf("Niveau %d reussi ! +%d points (total %d)\n", j->niveau, gain, j->score);
             if (j->niveau == NB_NIVEAUX) {
                 continuer();
+                afficherVictoire(j->score);
                 finDePartie(j, "BRAVO ! Vous avez termine le jeu !");
                 return;
             }
@@ -112,16 +130,57 @@ static void nouvellePartie(int niveau)
     else erreurNiveau(niveau);
 }
 
+/* Entrees du menu principal (ordre = ordre d'affichage) */
+#define NB_ENTREES 6
+static const char *ENTREES[NB_ENTREES] = {
+    "Regles du jeu", "Nouveau jeu", "Charger une partie",
+    "Mot de passe", "Scores", "Quitter"
+};
+
+/* Menu a fleche : Haut/Bas deplacent la fleche, ENTREE valide.
+ * Les touches 1 a 6 restent des raccourcis.
+ * IN/OUT : sel (entree surlignee)     Retour : entree choisie (0..5) */
+static int choisirMenu(int *sel)
+{
+    int i, touche;
+    effacerEcran();
+    for (;;) {
+        curseurDebut();
+        afficherTitre();
+        printf("\n");
+        for (i = 0; i < NB_ENTREES; i++) {
+            if (i == *sel) {
+                couleur(C_JAUNE);
+                printf("   ");
+                afficherSymbole(SYM_FLECHE_MENU);
+                printf(" %d. %-24s\n", i + 1, ENTREES[i]);
+            } else {
+                couleur(C_NORMAL);
+                printf("     %d. %-24s\n", i + 1, ENTREES[i]);
+            }
+        }
+        couleur(C_NORMAL);
+        printf("\n  Haut/Bas : choisir    ENTREE : valider\n");
+
+        touche = attendreTouche();
+        if (touche == T_HAUT)        *sel = (*sel + NB_ENTREES - 1) % NB_ENTREES;
+        else if (touche == T_BAS)    *sel = (*sel + 1) % NB_ENTREES;
+        else if (touche == '\r' || touche == '\n' || touche == ' ') return *sel;
+        else if (touche >= '1' && touche < '1' + NB_ENTREES) {
+            *sel = touche - '1';
+            return *sel;
+        }
+    }
+}
+
 void menuPrincipal(void)
 {
     char saisie[100];
     Jeu j;
+    int sel = 0;
+    afficherIntro();
     for (;;) {
-        effacerEcran();
-        afficherTitre();
-        printf("1. Regles du jeu\n2. Nouveau jeu\n3. Charger une partie\n");
-        printf("4. Mot de passe\n5. Scores\n6. Quitter\n\nVotre choix : ");
-        switch (attendreTouche()) {
+        switch (choisirMenu(&sel) + '1') {
         case '1': effacerEcran(); afficherRegles(); continuer(); break;
         case '2': nouvellePartie(1); break;
         case '3':

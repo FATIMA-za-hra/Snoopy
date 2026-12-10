@@ -3,7 +3,7 @@ LA REVANCHE DE SNOOPY - 8 niveaux
 COMPILATION
   Linux / Mac : make    puis ./snoopy
   Windows (MinGW) :
-    gcc -std=c99 main.c menu.c jeu.c niveau.c affichage.c console.c sauvegarde.c scores.c -o snoopy.exe
+    gcc -std=c99 main.c menu.c jeu.c niveau.c affichage.c intro.c console.c sauvegarde.c scores.c -o snoopy.exe
   Code::Blocks : creer un projet console C, ajouter tous les .c et .h, copier le dossier
   "niveaux" a cote du .cbp.
   Le jeu doit etre lance depuis le dossier qui contient "niveaux".
@@ -28,5 +28,5 @@ CHOIX D'INTERPRETATION
   - Les blocs surprise sont des blocs cassables avec une ligne SURPRISE dans le fichier niveau.
 
 FICHIERS
-  config.h : valeurs, caracteres, couleurs   jeu : regles        niveau : chargement, mots de passe
+  intro : animation de lancement   config.h : valeurs, caracteres, couleurs   jeu : regles        niveau : chargement, mots de passe
   affichage : dessin   console : systeme     sauvegarde, scores  menu : menu et boucle de jeu

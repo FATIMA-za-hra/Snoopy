@@ -39,6 +39,7 @@ enum { VIDE = 0, CASSABLE, FLECHE, PIEGE, INVINCIBLE, DISPARAIT, POUSSABLE, SNOO
 #define SYM_OISEAU      0x266B
 #define SYM_SURPRISE    L'?'
 #define SYM_ENNEMI      0x263B
+#define SYM_FLECHE_MENU 0x25BA   /* fleche du menu */
 
 /* Couleurs (palette console Windows, 0 a 15) */
 #define C_NORMAL   7
