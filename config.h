@@ -57,4 +57,22 @@ enum { VIDE = 0, CASSABLE, FLECHE, PIEGE, INVINCIBLE, DISPARAIT, POUSSABLE, SNOO
 /* Mots de passe des niveaux 1 a 8 */
 #define MOTS_DE_PASSE { "NICHE", "OSCAR", "PLUME", "FUSEE", "PIEGE", "OMBRE", "CADEAU", "FINAL" }
 
+
+/* Interface (ecran virtuel, bannieres, menu) */
+#define VERSION_JEU     "1.0.0"
+#define SYM_COEUR       0x2665
+#define SYM_PLEIN       0x2588   /* barre de temps : partie pleine */
+#define SYM_LEGER       0x2591   /* barre de temps : partie vide   */
+#define BOX_H   0x2500
+#define BOX_V   0x2502
+#define BOX_HG  0x250C
+#define BOX_HD  0x2510
+#define BOX_BG  0x2514
+#define BOX_BD  0x2518
+#define BOX_TG  0x251C
+#define BOX_TD  0x2524
+#define C_GRIS  8
+#define FOND(c) ((c) << 4)                  /* couleur de fond */
+#define C_SELECTION (C_BLANC | FOND(1))     /* barre du menu : blanc sur bleu */
+
 #endif
