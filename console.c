@@ -21,6 +21,27 @@ static void curseurVisible(int v)
 }
 
 void initConsole(void)      { setvbuf(stdout, NULL, _IONBF, 0); curseurVisible(0); }
+void montrerCurseur(int v)  { curseurVisible(v); }
+void afficherTexteW(const wchar_t *s, int n) { DWORD k; WriteConsoleW(sortie(), s, (DWORD)n, &k, NULL); }
+
+void tailleConsole(int *lignes, int *colonnes)
+{
+    CONSOLE_SCREEN_BUFFER_INFO i;
+    if (GetConsoleScreenBufferInfo(sortie(), &i)) {
+        *colonnes = i.srWindow.Right - i.srWindow.Left + 1;
+        *lignes   = i.srWindow.Bottom - i.srWindow.Top + 1;
+    } else { *lignes = 24; *colonnes = 80; }
+}
+
+void positionner(int l, int c)
+{
+    CONSOLE_SCREEN_BUFFER_INFO i;
+    COORD p;
+    GetConsoleScreenBufferInfo(sortie(), &i);
+    p.X = (SHORT)(i.srWindow.Left + c);
+    p.Y = (SHORT)(i.srWindow.Top + l);
+    SetConsoleCursorPosition(sortie(), p);
+}
 void restaurerConsole(void) { couleur(7); curseurVisible(1); }
 void effacerEcran(void)     { system("cls"); }
 void curseurDebut(void)     { COORD p = { 0, 0 }; SetConsoleCursorPosition(sortie(), p); }
@@ -60,6 +81,7 @@ void lireTexte(char *buf, int taille)
 #include <unistd.h>
 #include <sys/select.h>
 #include <sys/time.h>
+#include <sys/ioctl.h>
 
 static struct termios origine;
 
@@ -71,16 +93,30 @@ static void modeJeu(void)
     printf("\033[?25l");
 }
 
-void initConsole(void) { setvbuf(stdout, NULL, _IONBF, 0); tcgetattr(STDIN_FILENO, &origine); modeJeu(); }
+void initConsole(void) { setvbuf(stdout, NULL, _IOFBF, 1 << 16); tcgetattr(STDIN_FILENO, &origine); modeJeu(); }
 void restaurerConsole(void) { tcsetattr(STDIN_FILENO, TCSANOW, &origine); printf("\033[0m\033[?25h"); }
 void effacerEcran(void) { printf("\033[2J\033[H"); }
 void curseurDebut(void) { printf("\033[H"); }
 
 void couleur(int c)
 {
-    static const int ansi[16] = {30,34,32,36,31,35,33,37,90,94,92,96,91,95,93,97};
-    printf("\033[%dm", ansi[c & 15]);
+    static const int fg[16] = {30,34,32,36,31,35,33,37,90,94,92,96,91,95,93,97};
+    static const int bg[16] = {40,44,42,46,41,45,43,47,100,104,102,106,101,105,103,107};
+    int f = c & 15, b = (c >> 4) & 15;
+    if (b) printf("\033[0;%d;%dm", fg[f], bg[b]);
+    else   printf("\033[0;%dm", fg[f]);
 }
+
+void tailleConsole(int *lignes, int *colonnes)
+{
+    struct winsize w;
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &w) == 0 && w.ws_row > 0 && w.ws_col > 0) {
+        *lignes = w.ws_row; *colonnes = w.ws_col;
+    } else { *lignes = 24; *colonnes = 80; }
+}
+
+void positionner(int l, int c) { printf("\033[%d;%dH", l + 1, c + 1); }
+void montrerCurseur(int v)     { printf(v ? "\033[?25h" : "\033[?25l"); }
 
 void afficherSymbole(wchar_t s)
 {
@@ -90,7 +126,8 @@ void afficherSymbole(wchar_t s)
     else printf("%c%c%c", 0xE0 | (u >> 12), 0x80 | ((u >> 6) & 63), 0x80 | (u & 63));
 }
 
-void pauseMs(int ms) { usleep(ms * 1000); }
+void afficherTexteW(const wchar_t *s, int n) { int i; for (i = 0; i < n; i++) afficherSymbole(s[i]); }
+void pauseMs(int ms) { fflush(stdout); usleep(ms * 1000); }
 long tempsMs(void) { struct timeval t; gettimeofday(&t, NULL); return t.tv_sec * 1000L + t.tv_usec / 1000; }
 
 static int octet(void)
@@ -118,8 +155,10 @@ int lireTouche(void)
 
 void lireTexte(char *buf, int taille)
 {
+    fflush(stdout);
     tcsetattr(STDIN_FILENO, TCSANOW, &origine);
     printf("\033[?25h");
+    fflush(stdout);
     if (!fgets(buf, taille, stdin)) { restaurerConsole(); exit(0); }
     if (!strchr(buf, '\n')) { int c; while ((c = getchar()) != '\n' && c != EOF) {} }
     buf[strcspn(buf, "\r\n")] = '\0';
